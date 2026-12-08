@@ -47,6 +47,7 @@ class PostController extends Controller
             ->when($filters['group'] ?? null, fn ($query, $groupId) => $query->where('facebook_group_id', $groupId))
             ->postedBetween($from, $toExclusive)
             ->containingAnyKeyword($keywords)
+            ->withoutRepeatedContent($filters['group'] ?? null, $from, $toExclusive)
             ->orderByDesc('posted_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)

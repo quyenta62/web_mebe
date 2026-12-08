@@ -61,10 +61,11 @@ PostController@index
         ->where(facebook_group_id)                       nếu chọn group
         ->postedBetween(from VN 00:00, to+1 ngày VN 00:00) quy đổi sang UTC
         ->containingAnyKeyword(keywords)                 ( content LIKE ? OR content LIKE ? ... )
+        ->withoutRepeatedContent(group, from, to)        ẩn bài có nội dung trùng bài lưu trước (content_hash), xem DATABASE.md
         ->orderByDesc(posted_at)->orderByDesc(id)->paginate(50)->withQueryString()
 ```
 
-Mỗi lần tải trang: 1 query đếm, 1 query lấy trang, 1 query eager-load group, 1 query dropdown group.
+Mỗi lần tải trang (bộ lọc trùng nội dung là subquery `NOT EXISTS` trong cả hai query đầu): 1 query đếm, 1 query lấy trang, 1 query eager-load group, 1 query dropdown group.
 
 ## Luồng crawl (Phase 2.4)
 

@@ -143,6 +143,14 @@ Trạng thái: ✅ xong · ⏳ đang chờ xác nhận · ⬜ chưa làm
 - [x] Log: lỗi crawl vẫn ghi `storage/logs/laravel.log` (từ Phase 2.4); trang này đọc từ bảng `crawl_runs`
 - [x] Tests: 13 test mới (147 tổng), 3 query mỗi trang danh sách; kiểm tra giao diện trên 12 run thật
 
+## Ẩn bài trùng nội dung trên `/posts` ✅ (2026-12-08)
+
+- [x] Cột `facebook_posts.content_hash` + index `(content_hash, id)`; tính lại cho dữ liệu cũ trong migration
+- [x] `App\Support\ContentFingerprint` (cùng quy tắc chuẩn hoá với crawler); model và `PostImporter` giữ hash đúng
+- [x] `/posts` ẩn bài trùng (xuyên group, xuyên lần crawl), tôn trọng bộ lọc group/ngày; bài không có chữ không bị ẩn
+- [x] Tests: 12 test mới (180 tổng); trên dữ liệu thật 3.420 bài → hiện 2.975, truy vấn trang 2 ms
+- [ ] Chưa có nút "hiện cả bài trùng" để xem các bản bị ẩn
+
 ## Phase 2.8 — Testing + cleanup ⬜
 
 - [ ] Review tests, validation, security, indexes, performance

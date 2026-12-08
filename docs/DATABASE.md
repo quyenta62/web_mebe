@@ -57,6 +57,7 @@ quyết định cần xác nhận trước Phase 2.3.
 | `facebook_post_id` | varchar(64) | ID bài viết của Facebook (chuỗi số) |
 | `author_name` | varchar(255) null | |
 | `content` | mediumtext null, `utf8mb4_0900_as_ci` | Bài Facebook tối đa ~63k ký tự → vượt 64KB của `TEXT` khi là UTF-8 |
+| `content_hash` | char(64) null | SHA-256 của `ContentFingerprint::of(content)` (không phân biệt hoa/thường, dấu câu, emoji, khoảng trắng; **có** phân biệt dấu tiếng Việt). Null khi bài không có chữ. Model tự cập nhật khi `content` đổi; `PostImporter` tự đặt khi insert |
 | `image_urls` | json null | Danh sách link ảnh `https://*.fbcdn.net` (≤ 10). Link có chữ ký, hết hạn; crawl lại sẽ làm mới |
 | `post_url` | varchar(500) null | |
 | `posted_at` | timestamp null, index | Lưu UTC |
@@ -69,6 +70,7 @@ Index:
 - `(facebook_group_id, posted_at)`: lọc theo group + sắp xếp mới nhất (đã kiểm tra bằng `EXPLAIN`:
   dùng index, backward index scan, không filesort).
 - `(posted_at)`: lọc theo ngày / sắp xếp khi không lọc group.
+- `(content_hash, id)`: tìm "có bài cùng nội dung được lưu trước không" để ẩn bài trùng trên `/posts`.
 
 ### `crawl_runs`
 
@@ -113,6 +115,24 @@ Laravel chạy timezone `UTC`; mọi timestamp lưu UTC. Hiển thị và lọc 
 PHPUnit dùng database MySQL riêng `crawler_mebe_test` (tạo bởi `docker/mysql/init/01-test-database.sql`),
 không dùng SQLite: `LIKE` của SQLite chỉ không phân biệt hoa thường với ký tự ASCII nên không kiểm thử
 được tiếng Việt.
+
+## Bài trùng nội dung (2026-12-08)
+
+Cùng một bài thường được đăng vào nhiều group (và đăng lại nhiều lần), nên `/posts` chỉ hiện **một** bản.
+Dữ liệu không bị xoá: các bản trùng vẫn nằm trong DB (và vẫn có ở `crawl_runs`), chỉ bị ẩn khi liệt kê.
+
+- Quy tắc (`FacebookPost::scopeWithoutRepeatedContent`): một bài bị ẩn nếu, **trong chính kết quả đang lọc**,
+  đã có bài cùng `content_hash` có `id` nhỏ hơn (được lưu trước). Bản được giữ ổn định, không đổi khi crawl thêm
+  các bản sao về sau.
+- Giới hạn group và khoảng ngày của bộ lọc được áp dụng cả cho "bài trước", nên lọc theo Group B vẫn thấy bài
+  của B dù bản đã lưu trước nằm ở Group A; tương tự với ngày. Keyword không cần vì nội dung giống hệt thì
+  khớp giống hệt.
+- Bài không có chữ (chỉ ảnh, `content_hash` null) không bao giờ bị ẩn.
+- Số "N posts" và phân trang tính trên danh sách đã loại bản trùng.
+- Migration `2026_12_08_000001` thêm cột + index và tính `content_hash` cho dữ liệu cũ (dev: 3.420 bài, 17 s;
+  445 bài bị ẩn). Khi sửa quy tắc chuẩn hoá trong `ContentFingerprint` phải tính lại hash cho dữ liệu cũ.
+- Crawler Node cũng bỏ bài trùng nội dung, nhưng chỉ trong một lần crawl; phần xuyên group/xuyên lần crawl
+  do lớp này xử lý.
 
 ## Hiệu năng tìm kiếm keyword (Phase 2.3)
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\ContentFingerprint;
 use App\Support\KeywordParser;
 use Carbon\CarbonInterface;
 use Database\Factories\FacebookPostFactory;
@@ -24,6 +25,16 @@ class FacebookPost extends Model
         'post_url',
         'posted_at',
     ];
+
+    protected static function booted(): void
+    {
+        // Keeps content_hash in step with content however the post is saved.
+        static::saving(function (FacebookPost $post) {
+            if ($post->isDirty('content') || ! $post->exists) {
+                $post->content_hash = ContentFingerprint::hash($post->content);
+            }
+        });
+    }
 
     protected function casts(): array
     {
@@ -75,5 +86,31 @@ class FacebookPost extends Model
         if ($toExclusive !== null) {
             $query->where('posted_at', '<', $toExclusive->copy()->utc());
         }
+    }
+
+    /**
+     * Hides a post when the posts being listed already hold an earlier-stored one with the
+     * same text (content_hash), so a post sent to several groups appears once. "Earlier" is
+     * the lower id, which keeps the visible copy stable when later copies are crawled.
+     * The same group/date limits as the listing apply, so a copy outside the filter never
+     * hides one inside it. Posts without text have no hash and are never hidden.
+     *
+     * @param  Builder<FacebookPost>  $query
+     */
+    public function scopeWithoutRepeatedContent(
+        Builder $query,
+        ?int $groupId = null,
+        ?CarbonInterface $from = null,
+        ?CarbonInterface $toExclusive = null,
+    ): void {
+        $query->whereNotExists(function ($earlier) use ($groupId, $from, $toExclusive) {
+            $earlier->from('facebook_posts as earlier')
+                ->selectRaw('1')
+                ->whereColumn('earlier.content_hash', 'facebook_posts.content_hash')
+                ->whereColumn('earlier.id', '<', 'facebook_posts.id')
+                ->when($groupId, fn ($q) => $q->where('earlier.facebook_group_id', $groupId))
+                ->when($from, fn ($q) => $q->where('earlier.posted_at', '>=', $from->copy()->utc()))
+                ->when($toExclusive, fn ($q) => $q->where('earlier.posted_at', '<', $toExclusive->copy()->utc()));
+        });
     }
 }

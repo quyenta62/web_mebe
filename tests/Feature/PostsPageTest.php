@@ -69,7 +69,9 @@ class PostsPageTest extends TestCase
 
     public function test_pagination_keeps_filters(): void
     {
-        FacebookPost::factory()->count(51)->for($this->group, 'group')->create(['content' => 'pass đồ']);
+        // Distinct texts: posts with identical text are listed once (PostRepeatedContentTest).
+        FacebookPost::factory()->count(51)->for($this->group, 'group')
+            ->sequence(fn ($sequence) => ['content' => 'pass đồ số '.$sequence->index])->create();
         FacebookPost::factory()->count(3)->for($this->group, 'group')->create(['content' => 'khác']);
 
         $page1 = $this->get('/posts?keyword=pass')->assertOk();

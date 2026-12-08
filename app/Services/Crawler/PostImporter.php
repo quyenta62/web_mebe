@@ -4,6 +4,7 @@ namespace App\Services\Crawler;
 
 use App\Models\FacebookGroup;
 use App\Models\FacebookPost;
+use App\Support\ContentFingerprint;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -53,8 +54,11 @@ class PostImporter
             foreach ($posts as $postId => $data) {
                 $post = $existing->get($postId);
                 if ($post === null) {
-                    // insertOrIgnore() skips model casts, so the array is encoded here.
-                    $row = ['image_urls' => $data['image_urls'] === null ? null : json_encode($data['image_urls'])] + $data;
+                    // insertOrIgnore() skips model casts and events, so the array and the hash are made here.
+                    $row = [
+                        'image_urls' => $data['image_urls'] === null ? null : json_encode($data['image_urls']),
+                        'content_hash' => ContentFingerprint::hash($data['content']),
+                    ] + $data;
                     $new[] = $row + ['facebook_group_id' => $group->id, 'created_at' => $now, 'updated_at' => $now];
 
                     continue;
