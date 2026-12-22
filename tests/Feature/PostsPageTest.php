@@ -236,7 +236,7 @@ class PostsPageTest extends TestCase
         $this->assertLessThanOrEqual(11, count(DB::getQueryLog()));
     }
 
-    public function test_feed_shows_images_below_the_content(): void
+    public function test_card_shows_every_photo_in_a_swipeable_strip(): void
     {
         $urls = array_map(fn ($i) => "https://scontent.x.fbcdn.net/v/{$i}.jpg?oh=a&oe=b", range(1, 6));
         $this->createPost('Pass lô đồ sơ sinh', ['image_urls' => $urls, 'post_url' => 'https://www.facebook.com/groups/1/posts/9/']);
@@ -244,13 +244,10 @@ class PostsPageTest extends TestCase
 
         $response = $this->get('/posts?tab=tat-ca')->assertOk();
 
-        $response->assertSeeInOrder(['Pass lô đồ sơ sinh', 'src="https://scontent.x.fbcdn.net/v/1.jpg?oh=a&amp;oe=b"'], false)
+        $response->assertSeeInOrder(['src="https://scontent.x.fbcdn.net/v/1.jpg?oh=a&amp;oe=b"', 'v/6.jpg', '6 ảnh', 'Pass lô đồ sơ sinh'], false)
             ->assertSee('referrerpolicy="no-referrer"', false)
-            ->assertSee('loading="lazy"', false)
-            ->assertSee('+2')            // 6 images: 4 tiles, the last one shows +2
-            ->assertSee('6 ảnh')
-            ->assertDontSee('v/5.jpg', false);
-        $this->assertSame(4, substr_count($response->getContent(), '<img '));
+            ->assertSee('loading="lazy"', false);
+        $this->assertSame(6, substr_count($response->getContent(), 'class="shot"'));
     }
 
     public function test_long_content_is_collapsed(): void

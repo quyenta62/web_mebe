@@ -65,10 +65,9 @@ class PostCheckedTest extends TestCase
         $html = $this->get('/posts?tab=tat-ca')->assertOk()->getContent();
 
         // Checked post: visible label with the first check time (Vietnam time).
-        $this->assertMatchesRegularExpression('/class="checked-badge badge text-bg-success ms-1 "\s+title="Mở lần đầu lúc 08:15:00 09\/10\/2026">✓ Đã check/', $html);
-        // Unchecked post: label present but hidden, revealed in this tab when a link is clicked.
-        $this->assertMatchesRegularExpression('/class="checked-badge badge text-bg-success ms-1  d-none "/', $html);
-        $this->assertStringContainsString('onclick="this.closest(&#039;article&#039;).querySelector(&#039;.checked-badge&#039;).classList.remove(&#039;d-none&#039;)"', $html);
+        $this->assertMatchesRegularExpression('/class="checked-badge badge badge-ok "\s+title="Mở lần đầu lúc 08:15:00 09\/10\/2026">✓ Đã check/', $html);
+        // Unchecked post: label present but hidden, revealed by feed.js when the post is opened.
+        $this->assertMatchesRegularExpression('/class="checked-badge badge badge-ok  d-none "/', $html);
         $this->assertSame(2, substr_count($html, '✓ Đã check'));
         $this->assertStringContainsString('BAI-DA-CHECK', $html);
     }
@@ -79,7 +78,7 @@ class PostCheckedTest extends TestCase
 
         $html = $this->get('/posts?tab=tat-ca')->assertOk()->getContent();
 
-        $this->assertSame(3, substr_count($html, 'href="'.route('posts.open', $this->post).'"'), 'date, image and Open Facebook');
+        $this->assertSame(2, substr_count($html, 'href="'.route('posts.open', $this->post).'"'), 'image and Open Facebook');
         $this->assertStringNotContainsString('href="https://www.facebook.com/groups/123/posts/456/"', $html);
     }
 

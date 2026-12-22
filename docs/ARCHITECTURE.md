@@ -142,23 +142,32 @@ Một group lỗi không ảnh hưởng group khác: mỗi group là một job r
     → CrawlDispatcher::queue(group, N): crawl_run (pending, max_posts=N) + job (timeout theo CrawlLimits)
     → CrawlNotifications::watch(session, run)
   Mỗi trang (view composer của layouts.app) → CrawlNotifications::pull(session):
-    run chưa xong → dải "Đang chờ/Đang crawl" (+ <meta refresh 10> riêng trang /groups)
+    run chưa xong → dải "Đang chờ/Đang crawl" (/groups tự cập nhật bằng app.js, <meta refresh> khi tắt JS)
     run đã xong   → thông báo một lần: "Crawl xong: X/N bài, Y bài mới" hoặc "Crawl thất bại: <lỗi>"
 ```
 
 `CrawlLimits::forPosts(N)` là nơi duy nhất quy đổi số bài → `--max-posts`, `--max-scrolls`, `--timeout`.
 
-## Giao diện trên điện thoại
+## Giao diện
 
-Bootstrap, không JS. Dưới 768px: thanh menu rút gọn ("FB Monitor"); các bảng có class `table-stack`
-(`/groups`, `/crawl-runs`) hiển thị mỗi dòng thành một thẻ, nhãn lấy từ `data-label` của từng ô (CSS trong
-`layouts/app.blade.php`); menu chọn số bài mở tại chỗ và chiếm trọn một hàng. `/posts` vốn là feed nên giữ nguyên.
+Không dùng Bootstrap hay CDN, không có bước build. Toàn bộ giao diện nằm ở:
+
+| File | Vai trò |
+| --- | --- |
+| `public/css/app.css` | Màu, chữ, nút, form, thẻ tin, bảng. Màu khai báo ở `:root`; `NightModeTest` kiểm tra độ tương phản. |
+| `public/fonts/` | Be Vietnam Pro (giấy phép OFL), tự host |
+| `resources/views/components/icon.blade.php` | Icon SVG: `<x-icon name="star"/>` |
+| `public/js/app.js` | Dùng chung: thay nội dung trang tại chỗ, dòng báo ngắn, menu, nút lên đầu trang |
+| `public/js/feed.js` | `/posts`: đổi tab/lọc/trang không tải lại, xem ảnh, lưu/bỏ qua, báo tin mới |
+
+Dưới 900px menu chuyển xuống đáy màn hình; dưới 768px bảng `/crawl-runs` hiển thị mỗi dòng thành một thẻ, nhãn lấy
+từ `data-label` của từng ô. Tắt JavaScript thì link và form vẫn chạy theo kiểu tải lại trang.
 
 ## Ảnh và giao diện feed
 
 Crawler xuất `image_urls` (link CDN Facebook, có chữ ký, hết hạn). Laravel chỉ lưu link `https://*.fbcdn.net`
-và render bằng `<img loading="lazy" referrerpolicy="no-referrer">`; ảnh lỗi tự ẩn (`onerror`, JS duy nhất của
-trang). `/posts` hiển thị dạng feed cuộn dọc (`resources/views/posts/_card.blade.php`), vẫn phân trang 50 bài.
+và render bằng `<img loading="lazy" referrerpolicy="no-referrer">`; ảnh lỗi tự bị gỡ (`onerror`).
+`/posts` hiển thị dạng lưới thẻ, ảnh vuốt ngang và bấm để xem lớn (`resources/views/posts/_card.blade.php`), vẫn phân trang 50 bài.
 
 ## Môi trường dev
 

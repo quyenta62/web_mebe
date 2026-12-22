@@ -127,6 +127,7 @@ Trạng thái: ✅ xong · ⏳ đang chờ xác nhận · ⬜ chưa làm
       Tailscale tự gia hạn); bản HTTP port 80 đã tắt
 - [x] Laravel `trustProxies('*')` (an toàn vì port chỉ mở trên 127.0.0.1) + `ReverseProxyTest`
 - [x] `restart: unless-stopped` cho `app` và `mysql` (trước chỉ có `queue`)
+- [x] Giao diện mới thay Bootstrap (2026-12-22): xem `ARCHITECTURE.md`, mục Giao diện
 - [x] Giao diện điện thoại: bảng thành thẻ (`table-stack`), menu rút gọn, `MobileLayoutTest`
 - [x] Bật HTTPS cho tailnet (người dùng bật trong Admin console); tên máy có trong nhật ký chứng chỉ công khai
 

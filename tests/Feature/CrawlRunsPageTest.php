@@ -40,7 +40,7 @@ class CrawlRunsPageTest extends TestCase
             ->assertSee('Hội mẹ bỉm')
             ->assertSee('08:58:00 08/10/2026')   // started, Vietnam time
             ->assertSee('08:59:05 08/10/2026')   // finished
-            ->assertSee('43<span class="text-secondary">/50</span>', false)
+            ->assertSee('43<span class="muted">/50</span>', false)
             ->assertSee('Hiển thị 1–3 / 3 crawl runs');
     }
 

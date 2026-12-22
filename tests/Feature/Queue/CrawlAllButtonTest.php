@@ -58,9 +58,10 @@ class CrawlAllButtonTest extends TestCase
         $this->assertEqualsCanonicalizing([$active[0]->id, $active[2]->id], $queued->pluck('facebook_group_id')->all());
         $this->assertSame([100], $queued->pluck('max_posts')->unique()->values()->all());
 
-        // Every queued group is announced when it finishes.
+        // All finished groups are summed up in one notice.
         $queued->each->update(['status' => CrawlRunStatus::Success, 'posts_found' => 90, 'posts_created' => 5, 'finished_at' => now()]);
-        $this->assertSame(2, substr_count($this->get('/groups')->getContent(), 'Crawl xong'));
+        $html = $this->get('/groups')->assertSee('2 group, 10 bài mới')->getContent();
+        $this->assertSame(1, substr_count($html, 'Crawl xong'));
     }
 
     public function test_invalid_count_is_rejected(): void

@@ -3,13 +3,12 @@
 @section('title', 'Crawl Runs')
 
 @section('content')
-<h1 class="h4 mb-3">Crawl Runs</h1>
+<div class="head"><h1>Crawl Runs</h1></div>
 
 @if ($runs->isEmpty())
-    <div class="alert alert-info">Chưa có lần crawl nào.</div>
+    <div class="panel empty">Chưa có lần crawl nào.</div>
 @else
-    <div class="table-responsive">
-        <table class="table table-bordered table-hover align-middle table-stack">
+        <table class="table">
             <thead>
             <tr>
                 <th>#</th>
@@ -17,8 +16,8 @@
                 <th>Started</th>
                 <th>Finished</th>
                 <th>Status</th>
-                <th class="text-end">Posts found</th>
-                <th class="text-end">Posts created</th>
+                <th class="num">Posts found</th>
+                <th class="num">Posts created</th>
                 <th>Error</th>
             </tr>
             </thead>
@@ -29,33 +28,32 @@
                     <td data-label="Group">
                         <span>
                             {{ $run->group?->name ?? $run->group?->facebook_group_id ?? '—' }}
-                            @if ($run->group?->trashed())<span class="badge text-bg-secondary">đã xoá</span>@endif
+                            @if ($run->group?->trashed())<span class="badge">đã xoá</span>@endif
                         </span>
                     </td>
-                    <td data-label="Started" class="text-nowrap">{{ \App\Support\DisplayTime::format($run->started_at) }}</td>
-                    <td data-label="Finished" class="text-nowrap">{{ \App\Support\DisplayTime::format($run->finished_at) }}</td>
+                    <td data-label="Started">{{ \App\Support\DisplayTime::format($run->started_at) }}</td>
+                    <td data-label="Finished">{{ \App\Support\DisplayTime::format($run->finished_at) }}</td>
                     <td data-label="Status">@include('crawl-runs._status', ['run' => $run])</td>
-                    <td data-label="Posts found" class="text-end">
-                        <span>{{ number_format($run->posts_found) }}@if ($run->max_posts)<span class="text-secondary">/{{ $run->max_posts }}</span>@endif</span>
+                    <td data-label="Posts found" class="num">
+                        <span>{{ number_format($run->posts_found) }}@if ($run->max_posts)<span class="muted">/{{ $run->max_posts }}</span>@endif</span>
                     </td>
-                    <td data-label="Posts created" class="text-end">{{ number_format($run->posts_created) }}</td>
-                    <td data-label="Error" class="text-break" style="max-width: 360px">
+                    <td data-label="Posts created" class="num">{{ number_format($run->posts_created) }}</td>
+                    <td data-label="Error" style="max-width: 22rem; overflow-wrap: anywhere">
                         @if ($run->error_message)
-                            <a href="{{ route('crawl-runs.show', $run) }}" class="text-danger text-decoration-none" title="Xem chi tiết lỗi">
+                            <a href="{{ route('crawl-runs.show', $run) }}" class="error" title="Xem chi tiết lỗi">
                                 {{ \Illuminate\Support\Str::limit($run->error_message, 120) }}
                             </a>
                         @else
-                            <span class="text-secondary">—</span>
+                            <span class="muted">—</span>
                         @endif
                     </td>
                 </tr>
             @endforeach
             </tbody>
         </table>
-    </div>
 
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-        <span class="text-secondary small">
+    <div class="count" style="margin-top: 1rem">
+        <span class="muted small">
             Hiển thị {{ $runs->firstItem() }}–{{ $runs->lastItem() }} / {{ number_format($runs->total()) }} crawl runs
         </span>
         {{ $runs->onEachSide(1)->links('partials.pagination') }}
