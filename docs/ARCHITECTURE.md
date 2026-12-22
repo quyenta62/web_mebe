@@ -51,6 +51,9 @@ Validation nằm trong `App\Http\Requests\GroupRequest`; parse/chuẩn hoá URL 
 
 ### Posts (Phase 2.3)
 
+> Từ 2026-12-22 `/posts` có tab, bộ lọc giá/khu vực/loại đồ và cập nhật trực tiếp bằng JS (`public/js/feed.js`):
+> xem [SHOPPING.md](SHOPPING.md).
+
 `GET /posts?keyword=pass,+bán&group=<id>&date_from=YYYY-MM-DD&date_to=YYYY-MM-DD&page=N`
 
 ```text

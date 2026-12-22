@@ -9,5 +9,7 @@ final class ImportResult
         public readonly int $created,
         public readonly int $updated,
         public readonly int $skipped,
+        /** @var list<string> Facebook IDs of the posts stored for the first time */
+        public readonly array $newPostIds = [],
     ) {}
 }

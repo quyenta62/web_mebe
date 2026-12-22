@@ -130,9 +130,16 @@ Trạng thái: ✅ xong · ⏳ đang chờ xác nhận · ⬜ chưa làm
 - [x] Giao diện điện thoại: bảng thành thẻ (`table-stack`), menu rút gọn, `MobileLayoutTest`
 - [x] Bật HTTPS cho tailnet (người dùng bật trong Admin console); tên máy có trong nhật ký chứng chỉ công khai
 
-## Phase 2.6 — Scheduler ⏸ (hoãn theo yêu cầu 2026-10-08)
+## Nâng cấp cho mục đích mua hàng ✅ (2026-12-22, chờ xác nhận) — xem [SHOPPING.md](SHOPPING.md)
 
-- [ ] Crawl active groups theo interval cấu hình bằng env; service `scheduler`
+- [x] Sửa crawler: group có tên rút gọn bị mất nội dung/link/ảnh/ngày (group 8, 14)
+- [x] Tab "Đang bán" mặc định; giá, khu vực, loại đồ, nhận diện shop; bài không có ngày không còn chìm xuống cuối
+- [x] Săn đồ, báo Telegram / trình duyệt; tin mới hiện trực tiếp; lưu, bỏ qua, đã mua, chặn, chép tin nhắn
+- [ ] Người dùng: bật tự động crawl, kết nối Telegram, khai báo món cần săn
+
+## Phase 2.6 — Scheduler ✅ (2026-12-22, mặc định tắt)
+
+- [x] Service `scheduler`, bật/tắt và cấu hình ở `/settings` (không dùng env)
 
 ## Phase 2.7 — Crawl history ✅ (2026-10-08, chờ xác nhận)
 

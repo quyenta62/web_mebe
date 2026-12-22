@@ -50,5 +50,6 @@ Let's Encrypt do Tailscale cấp và tự gia hạn; HTTPS phải được bật
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): cấu trúc, luồng web và luồng crawl, môi trường dev
 - [docs/DATABASE.md](docs/DATABASE.md): bảng, index, collation tiếng Việt
+- [docs/SHOPPING.md](docs/SHOPPING.md): tự động crawl, săn đồ, báo Telegram, phân tích tin bán
 - [docs/TODO.md](docs/TODO.md): tiến độ các phase và câu hỏi mở
 - `../crawler_mebe/docs/CRAWLER.md`: thiết kế crawler Facebook (Phase 1)

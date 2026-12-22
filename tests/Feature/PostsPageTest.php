@@ -29,7 +29,7 @@ class PostsPageTest extends TestCase
     /** Contents of the posts listed for the given query, in page order. */
     private function search(array $query): array
     {
-        $response = $this->get(route('posts.index', $query))->assertOk();
+        $response = $this->get(route('posts.index', $query + ['tab' => 'tat-ca']))->assertOk();
 
         return $response->viewData('posts')->pluck('content')->all();
     }
@@ -42,7 +42,7 @@ class PostsPageTest extends TestCase
             'post_url' => 'https://www.facebook.com/groups/1/posts/2/',
         ]);
 
-        $this->get('/posts')
+        $this->get('/posts?tab=tat-ca')
             ->assertOk()
             ->assertSee('Hội mẹ bỉm')
             ->assertSee('Nguyễn Văn A')
@@ -55,7 +55,7 @@ class PostsPageTest extends TestCase
 
     public function test_empty_state(): void
     {
-        $this->get('/posts')->assertOk()->assertSee('Không có bài viết nào phù hợp.')->assertSee('0 posts');
+        $this->get('/posts?tab=tat-ca')->assertOk()->assertSee('Không có bài viết nào phù hợp.')->assertSee('0 posts');
     }
 
     public function test_newest_posts_come_first(): void
@@ -64,7 +64,7 @@ class PostsPageTest extends TestCase
         $this->createPost('không rõ ngày', ['posted_at' => null]);
         $this->createPost('mới', ['posted_at' => '2026-10-07 00:00:00']);
 
-        $this->assertSame(['mới', 'cũ', 'không rõ ngày'], $this->search([]));
+        $this->assertSame(['không rõ ngày', 'mới', 'cũ'], $this->search([]), 'an undated post counts from when it was first seen');
     }
 
     public function test_pagination_keeps_filters(): void
@@ -74,12 +74,12 @@ class PostsPageTest extends TestCase
             ->sequence(fn ($sequence) => ['content' => 'pass đồ số '.$sequence->index])->create();
         FacebookPost::factory()->count(3)->for($this->group, 'group')->create(['content' => 'khác']);
 
-        $page1 = $this->get('/posts?keyword=pass')->assertOk();
+        $page1 = $this->get('/posts?tab=tat-ca&keyword=pass')->assertOk();
         $page1->assertSee('Hiển thị 1–50 / 51 posts');
         $this->assertCount(50, $page1->viewData('posts'));
         $page1->assertSee('keyword=pass&amp;page=2', false);
 
-        $this->get('/posts?keyword=pass&page=2')->assertOk()->assertSee('Hiển thị 51–51 / 51 posts');
+        $this->get('/posts?tab=tat-ca&keyword=pass&page=2')->assertOk()->assertSee('Hiển thị 51–51 / 51 posts');
     }
 
     public function test_group_filter(): void
@@ -114,16 +114,16 @@ class PostsPageTest extends TestCase
     {
         $this->createPost('một bài', ['posted_at' => '2026-10-05 00:00:00']);
 
-        $this->get('/posts?date_from=07/10/2026&group=abc')
+        $this->get('/posts?tab=tat-ca&date_from=07/10/2026&group=abc')
             ->assertOk()
             ->assertSee('Từ ngày không hợp lệ')
             ->assertSee('Hiển thị 1–1 / 1 posts');
 
-        $this->get('/posts?date_from=2026-10-07&date_to=2026-10-01')
+        $this->get('/posts?tab=tat-ca&date_from=2026-10-07&date_to=2026-10-01')
             ->assertOk()
             ->assertSee('phải sau hoặc bằng');
 
-        $this->get('/posts?keyword[]=pass')->assertOk()->assertSee('Hiển thị 1–1 / 1 posts');
+        $this->get('/posts?tab=tat-ca&keyword[]=pass')->assertOk()->assertSee('Hiển thị 1–1 / 1 posts');
     }
 
     public function test_spec_example_pass_or_ban(): void
@@ -193,7 +193,7 @@ class PostsPageTest extends TestCase
         $this->createPost('x21y');
         $keywords = implode(',', array_map(fn ($i) => "x{$i}y", range(1, 21)));
 
-        $response = $this->get(route('posts.index', ['keyword' => $keywords]))->assertOk();
+        $response = $this->get(route('posts.index', ['tab' => 'tat-ca', 'keyword' => $keywords]))->assertOk();
 
         $response->assertSee('Chỉ dùng 20 keyword đầu tiên.');
         $this->assertCount(0, $response->viewData('posts'));
@@ -204,7 +204,7 @@ class PostsPageTest extends TestCase
         $this->createPost('bài cũ');
         $this->group->delete();
 
-        $this->get('/posts')->assertOk()->assertSee('bài cũ')->assertSee('đã xoá');
+        $this->get('/posts?tab=tat-ca')->assertOk()->assertSee('bài cũ')->assertSee('đã xoá');
         $this->assertSame(['bài cũ'], $this->search(['group' => $this->group->id]));
     }
 
@@ -214,7 +214,7 @@ class PostsPageTest extends TestCase
             'author_name' => '<b>tác giả</b>',
         ]);
 
-        $this->get('/posts')
+        $this->get('/posts?tab=tat-ca')
             ->assertOk()
             ->assertDontSee('<script>alert("xss")</script>', false)
             ->assertDontSee('<img src=x', false)
@@ -230,10 +230,10 @@ class PostsPageTest extends TestCase
         }
         DB::flushQueryLog();
         DB::enableQueryLog();
-        $this->get('/posts?keyword=a,b&date_from=2026-01-01')->assertOk();
+        $this->get('/posts?tab=tat-ca&keyword=a,b&date_from=2026-01-01')->assertOk();
 
-        // count + page + eager-loaded groups + group dropdown (+ session handling); no N+1.
-        $this->assertLessThanOrEqual(6, count(DB::getQueryLog()));
+        // count, page, groups, dropdowns, author totals, settings and layout notices; no N+1.
+        $this->assertLessThanOrEqual(11, count(DB::getQueryLog()));
     }
 
     public function test_feed_shows_images_below_the_content(): void
@@ -242,7 +242,7 @@ class PostsPageTest extends TestCase
         $this->createPost('Pass lô đồ sơ sinh', ['image_urls' => $urls, 'post_url' => 'https://www.facebook.com/groups/1/posts/9/']);
         $this->createPost('Bài chỉ có chữ', ['image_urls' => null]);
 
-        $response = $this->get('/posts')->assertOk();
+        $response = $this->get('/posts?tab=tat-ca')->assertOk();
 
         $response->assertSeeInOrder(['Pass lô đồ sơ sinh', 'src="https://scontent.x.fbcdn.net/v/1.jpg?oh=a&amp;oe=b"'], false)
             ->assertSee('referrerpolicy="no-referrer"', false)
@@ -257,6 +257,6 @@ class PostsPageTest extends TestCase
     {
         $this->createPost(str_repeat('a', 600).'PHẦN-SAU');
 
-        $this->get('/posts')->assertOk()->assertSee('Xem thêm')->assertSee('PHẦN-SAU');
+        $this->get('/posts?tab=tat-ca')->assertOk()->assertSee('Xem thêm')->assertSee('PHẦN-SAU');
     }
 }

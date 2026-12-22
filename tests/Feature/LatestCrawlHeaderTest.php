@@ -23,7 +23,7 @@ class LatestCrawlHeaderTest extends TestCase
 
         foreach (['/groups', '/posts', '/crawl-runs'] as $path) {
             $this->get($path)->assertOk()
-                ->assertSeeInOrder(['Data mới nhất:', '09:32:37 08/10/2026'])
+                ->assertSeeInOrder(['09:32:37 08/10/2026', 'Data mới nhất:'])
                 ->assertSee('class="latest-crawl', false);
         }
     }

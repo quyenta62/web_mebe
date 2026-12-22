@@ -41,6 +41,23 @@ services:
       mysql:
         condition: service_healthy
 
+  # Calls `facebook:auto-crawl` every minute; it only queues crawls while the switch in /settings is on.
+  scheduler:
+    build: docker/php
+    image: crawler-mebe-app
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      HOME: /tmp
+    working_dir: /var/www/web
+    volumes:
+      - .:/var/www/web
+      - ../crawler_mebe:/var/www/crawler
+    command: php artisan schedule:work
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+
   mysql:
     image: mysql:8.4
     restart: unless-stopped

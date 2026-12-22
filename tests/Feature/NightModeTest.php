@@ -18,7 +18,7 @@ class NightModeTest extends TestCase
         FacebookPost::factory()->for($group, 'group')->create(['image_urls' => ['https://scontent.x.fbcdn.net/a.jpg']]);
         $run = CrawlRun::factory()->for($group, 'group')->failed()->create();
 
-        foreach (['/groups', '/groups/create', "/groups/{$group->id}/edit", '/posts?keyword=pass', '/crawl-runs', "/crawl-runs/{$run->id}"] as $path) {
+        foreach (['/groups', '/groups/create', "/groups/{$group->id}/edit", '/posts?keyword=pass', '/crawl-runs', "/crawl-runs/{$run->id}", '/watches', '/settings'] as $path) {
             $html = $this->get($path)->assertOk()->getContent();
 
             $this->assertStringContainsString('<html lang="vi" data-bs-theme="dark">', $html, $path);

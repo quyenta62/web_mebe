@@ -143,8 +143,8 @@ class CrawlRunsPageTest extends TestCase
         DB::enableQueryLog();
         $this->get('/crawl-runs')->assertOk();
 
-        // count + page + eager-loaded groups; no query per run.
-        $this->assertLessThanOrEqual(4, count(DB::getQueryLog()));
+        // count + page + eager-loaded groups + settings of the header; no query per run.
+        $this->assertLessThanOrEqual(5, count(DB::getQueryLog()));
     }
 
     public function test_navigation_links_to_crawl_runs(): void

@@ -7,6 +7,7 @@ use App\Models\CrawlRun;
 use App\Services\Crawler\FacebookCrawler;
 use App\Services\Crawler\NodeFacebookCrawler;
 use App\Support\CrawlNotifications;
+use App\Support\Settings;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\View;
@@ -37,7 +38,12 @@ class AppServiceProvider extends ServiceProvider
         // Header: when data was last refreshed (end of the latest successful crawl, any group).
         View::composer('layouts.app', function ($view) {
             $finishedAt = CrawlRun::where('status', CrawlRunStatus::Success)->max('finished_at');
-            $view->with('latestCrawlAt', $finishedAt === null ? null : Carbon::parse($finishedAt, 'UTC'));
+            $settings = Settings::many(['auto_crawl', 'paused_reason']);
+            $view->with([
+                'latestCrawlAt' => $finishedAt === null ? null : Carbon::parse($finishedAt, 'UTC'),
+                'autoCrawlOn' => $settings['auto_crawl'] === '1',
+                'autoCrawlPaused' => $settings['paused_reason'],
+            ]);
         });
     }
 

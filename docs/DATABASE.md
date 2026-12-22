@@ -35,6 +35,8 @@ quyết định cần xác nhận trước Phase 2.3.
 
 ## Bảng
 
+Các cột và bảng cho việc mua hàng (2026-12-22): xem [SHOPPING.md](SHOPPING.md).
+
 ### `facebook_groups`
 
 | Cột | Kiểu | Ghi chú |

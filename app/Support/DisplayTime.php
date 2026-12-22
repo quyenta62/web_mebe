@@ -17,4 +17,20 @@ class DisplayTime
     {
         return $time?->copy()->setTimezone(config('monitor.display_timezone'))->format(self::FORMAT) ?? '—';
     }
+
+    /** "5 phút trước" for the last 24 hours, then the short date: age is what matters to a buyer. */
+    public static function ago(?CarbonInterface $time): string
+    {
+        if ($time === null) {
+            return '—';
+        }
+        $minutes = (int) floor($time->diffInMinutes(now(), true));
+
+        return match (true) {
+            $minutes < 1 => 'vừa xong',
+            $minutes < 60 => "{$minutes} phút trước",
+            $minutes < 1440 => intdiv($minutes, 60).' giờ trước',
+            default => $time->copy()->setTimezone(config('monitor.display_timezone'))->format('H:i d/m'),
+        };
+    }
 }

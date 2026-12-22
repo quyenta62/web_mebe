@@ -5,6 +5,7 @@ namespace App\Services\Crawler;
 use App\Models\FacebookGroup;
 use App\Models\FacebookPost;
 use App\Support\ContentFingerprint;
+use App\Support\PostAnalyzer;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -58,7 +59,8 @@ class PostImporter
                     $row = [
                         'image_urls' => $data['image_urls'] === null ? null : json_encode($data['image_urls']),
                         'content_hash' => ContentFingerprint::hash($data['content']),
-                    ] + $data;
+                        'listed_at' => $data['posted_at'] ?? $now,
+                    ] + $data + $this->analysis($data['content']);
                     $new[] = $row + ['facebook_group_id' => $group->id, 'created_at' => $now, 'updated_at' => $now];
 
                     continue;
@@ -73,8 +75,17 @@ class PostImporter
             // The unique index (facebook_group_id, facebook_post_id) is the final guard against duplicates.
             $created = $new === [] ? 0 : FacebookPost::insertOrIgnore($new);
 
-            return new ImportResult(count($rows), $created, $updated, $skipped);
+            return new ImportResult(count($rows), $created, $updated, $skipped, array_map('strval', array_column($new, 'facebook_post_id')));
         });
+    }
+
+    /** @return array<string, mixed> */
+    private function analysis(?string $content): array
+    {
+        $analysis = PostAnalyzer::analyze($content);
+        $analysis['categories'] = $analysis['categories'] === null ? null : json_encode($analysis['categories']);
+
+        return $analysis;
     }
 
     /** @return array<string, mixed>|null */

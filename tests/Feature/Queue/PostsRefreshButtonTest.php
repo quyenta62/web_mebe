@@ -28,7 +28,7 @@ class PostsRefreshButtonTest extends TestCase
 
         $this->get('/posts?keyword=pass')
             ->assertOk()
-            ->assertSeeInOrder(['Posts</h1>', 'Tải dữ liệu mới'], false)
+            ->assertSeeInOrder(['Tin bán</h1>', 'Tải dữ liệu mới'], false)
             ->assertSee('action="'.route('groups.crawl-all').'"', false)
             ->assertSee('name="max_posts" value="20"', false)
             ->assertSee('name="return_to" value="/posts?keyword=pass"', false);
@@ -48,8 +48,8 @@ class PostsRefreshButtonTest extends TestCase
         $this->assertEqualsCanonicalizing($active->pluck('id')->all(), CrawlRun::pluck('facebook_group_id')->all());
         $this->assertSame([20], CrawlRun::pluck('max_posts')->unique()->values()->all());
 
-        // While crawling: button disabled, page refreshes itself.
-        $this->get('/posts')->assertSee('Đang tải dữ liệu…')->assertSee('http-equiv="refresh"', false);
+        // While crawling: button disabled; the page asks for news instead of reloading under the reader.
+        $this->get('/posts')->assertSee('Đang tải dữ liệu…')->assertSee('"crawling":true', false)->assertDontSee('http-equiv="refresh"', false);
 
         // Done: notices shown once, button back.
         CrawlRun::query()->update(['status' => CrawlRunStatus::Success, 'posts_found' => 20, 'posts_created' => 4, 'finished_at' => now()]);

@@ -62,7 +62,7 @@ class PostCheckedTest extends TestCase
     {
         $checked = FacebookPost::factory()->create(['content' => 'BAI-DA-CHECK', 'checked_at' => '2026-10-09 01:15:00', 'posted_at' => '2026-10-09 00:00:00']);
 
-        $html = $this->get('/posts')->assertOk()->getContent();
+        $html = $this->get('/posts?tab=tat-ca')->assertOk()->getContent();
 
         // Checked post: visible label with the first check time (Vietnam time).
         $this->assertMatchesRegularExpression('/class="checked-badge badge text-bg-success ms-1 "\s+title="Mở lần đầu lúc 08:15:00 09\/10\/2026">✓ Đã check/', $html);
@@ -77,7 +77,7 @@ class PostCheckedTest extends TestCase
     {
         $this->post->update(['image_urls' => ['https://scontent.x.fbcdn.net/a.jpg']]);
 
-        $html = $this->get('/posts')->assertOk()->getContent();
+        $html = $this->get('/posts?tab=tat-ca')->assertOk()->getContent();
 
         $this->assertSame(3, substr_count($html, 'href="'.route('posts.open', $this->post).'"'), 'date, image and Open Facebook');
         $this->assertStringNotContainsString('href="https://www.facebook.com/groups/123/posts/456/"', $html);
@@ -104,7 +104,7 @@ class PostCheckedTest extends TestCase
     {
         FacebookPost::factory()->count(60)->create();
 
-        $html = $this->get('/posts')->assertOk()->getContent();
+        $html = $this->get('/posts?tab=tat-ca')->assertOk()->getContent();
 
         $this->assertSame(2, substr_count($html, '<nav aria-label="Phân trang">'));
         $this->assertLessThan(strpos($html, '<article'), strpos($html, '<nav aria-label="Phân trang">'), 'first pagination sits above the posts');

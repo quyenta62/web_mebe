@@ -5,10 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     {{-- Night mode: Bootstrap dark theme; native inputs, date pickers and scrollbars follow. --}}
     <meta name="color-scheme" content="dark">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title') · {{ config('app.name') }}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-    @if ($crawlRunning->isNotEmpty() && request()->routeIs('groups.index', 'posts.index'))
+    @if ($crawlRunning->isNotEmpty() && request()->routeIs('groups.index'))
         {{-- Refresh until the crawls started in this browser finish (no JavaScript needed). --}}
         <meta http-equiv="refresh" content="10">
     @endif
@@ -45,6 +46,9 @@
                (navbar-expand sets nowrap, so wrapping is re-allowed here). */
             .navbar > .container { flex-wrap: wrap; }
             .navbar .nav-link { white-space: nowrap; }
+            /* Five menu items do not fit a phone: the brand goes, the menu scrolls sideways. */
+            .navbar .navbar-brand { display: none; }
+            .navbar .navbar-nav { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
             .navbar .latest-crawl { flex-basis: 100%; padding-top: 0; }
             .table-responsive:has(> .table-stack) { overflow: visible; }
             .table-stack { border: 0; background: transparent !important; --bs-table-bg: transparent; }
@@ -69,22 +73,28 @@
                 <span class="d-sm-none">FB Monitor</span>
             </span>
             <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link @if (request()->routeIs('groups.*')) active fw-semibold @endif" href="{{ route('groups.index') }}">Groups</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link @if (request()->routeIs('posts.*')) active fw-semibold @endif" href="{{ route('posts.index') }}">Posts</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link @if (request()->routeIs('crawl-runs.*')) active fw-semibold @endif" href="{{ route('crawl-runs.index') }}">Crawl Runs</a>
-                </li>
+                @foreach ([
+                    ['posts.index', 'posts.*', 'Tin bán'],
+                    ['watches.index', 'watches.*', 'Săn đồ'],
+                    ['groups.index', 'groups.*', 'Groups'],
+                    ['crawl-runs.index', 'crawl-runs.*', 'Crawl Runs'],
+                    ['settings.edit', 'settings.*', 'Cài đặt'],
+                ] as [$route, $pattern, $label])
+                    <li class="nav-item">
+                        <a class="nav-link @if (request()->routeIs($pattern)) active fw-semibold @endif" href="{{ route($route) }}">{{ $label }}</a>
+                    </li>
+                @endforeach
             </ul>
-            <a href="{{ route('crawl-runs.index') }}" class="latest-crawl navbar-text small text-secondary text-decoration-none" title="Lần crawl thành công gần nhất">
+            {{-- Old data is worth nothing to a buyer: turn the age red once it passes an hour. --}}
+            @php $stale = $latestCrawlAt === null || $latestCrawlAt->lt(now()->subHour()); @endphp
+            <a href="{{ route('settings.edit') }}" class="latest-crawl navbar-text small text-secondary text-decoration-none"
+               title="Lần crawl thành công gần nhất{{ $latestCrawlAt ? ': '.\App\Support\DisplayTime::format($latestCrawlAt) : '' }}">
                 @if ($latestCrawlAt)
-                    Data mới nhất: <span class="text-body">{{ \App\Support\DisplayTime::format($latestCrawlAt) }}</span>
+                    Data mới nhất: <span class="{{ $stale ? 'text-danger-emphasis fw-semibold' : 'text-body' }}">{{ \App\Support\DisplayTime::ago($latestCrawlAt) }}</span>
                 @else
                     Chưa crawl lần nào
                 @endif
+                · Tự động: <span class="{{ $autoCrawlOn ? 'text-success-emphasis' : 'text-warning-emphasis' }}">{{ $autoCrawlOn ? 'bật' : 'tắt' }}</span>
             </a>
         </div>
     </nav>
@@ -98,11 +108,19 @@
             @foreach ($errors->all() as $message)<div>{{ $message }}</div>@endforeach
         </div>
     @endif
+    @if ($autoCrawlPaused)
+        <div class="alert alert-danger" role="alert">
+            <strong>Tự động crawl đã dừng</strong> vì Facebook chặn phiên đăng nhập: {{ $autoCrawlPaused }}
+            <div class="mt-1">Chạy lại <code>npm run login</code> trong thư mục <code>crawler_mebe</code>, rồi bật lại ở
+                <a href="{{ route('settings.edit') }}" class="alert-link">Cài đặt</a>.</div>
+        </div>
+    @endif
     @include('partials.crawl-notifications')
 
     @yield('content')
 </main>
 
+@stack('scripts')
 {{-- No JavaScript needed: the #top fragment scrolls to the top of the page. --}}
 <a href="#top" class="scroll-top btn btn-primary rounded-circle shadow" title="Lên đầu trang" aria-label="Lên đầu trang">↑</a>
 </body>

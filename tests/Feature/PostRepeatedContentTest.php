@@ -26,13 +26,13 @@ class PostRepeatedContentTest extends TestCase
 
     private function makePost(FacebookGroup $group, ?string $content, array $attributes = []): FacebookPost
     {
-        return FacebookPost::factory()->for($group, 'group')->create(['content' => $content] + $attributes);
+        return FacebookPost::factory()->for($group, 'group')->create(['content' => $content] + $attributes + ['posted_at' => '2026-10-05 03:00:00']);
     }
 
     /** facebook_post_id of the posts listed for the query, in page order. */
     private function listed(array $query = []): array
     {
-        return $this->get(route('posts.index', $query))->assertOk()
+        return $this->get(route('posts.index', $query + ['tab' => 'tat-ca']))->assertOk()
             ->viewData('posts')->pluck('facebook_post_id')->all();
     }
 
@@ -91,7 +91,7 @@ class PostRepeatedContentTest extends TestCase
         $this->makePost($this->a, 'lặp lại!', ['facebook_post_id' => '2']);
         $this->makePost($this->a, 'Bài riêng', ['facebook_post_id' => '3']);
 
-        $posts = $this->get(route('posts.index'))->viewData('posts');
+        $posts = $this->get(route('posts.index', ['tab' => 'tat-ca']))->viewData('posts');
 
         $this->assertSame(2, $posts->total());
     }

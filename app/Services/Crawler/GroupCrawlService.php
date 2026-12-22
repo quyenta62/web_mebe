@@ -5,6 +5,7 @@ namespace App\Services\Crawler;
 use App\Enums\CrawlRunStatus;
 use App\Models\CrawlRun;
 use App\Models\FacebookGroup;
+use App\Services\Alerts\WatchMatcher;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -18,6 +19,8 @@ class GroupCrawlService
     public function __construct(
         private readonly FacebookCrawler $crawler,
         private readonly PostImporter $importer,
+        private readonly WatchMatcher $matcher,
+        private readonly AutoCrawl $autoCrawl,
     ) {}
 
     public function crawl(FacebookGroup $group, ?CrawlRun $run = null): CrawlRun
@@ -38,6 +41,7 @@ class GroupCrawlService
             $result = $this->crawler->crawl($group->facebook_group_id, $limits);
             // Partial results of a failed crawl are real posts too, so they are kept.
             $import = $this->importer->import($group, $result->posts);
+            $this->announce($group, $import);
             $counts = ['posts_found' => $import->found, 'posts_created' => $import->created];
 
             if (! $result->successful) {
@@ -65,6 +69,19 @@ class GroupCrawlService
         }
     }
 
+    /** Alerts are a bonus: a failure here must not turn a good crawl into a failed one. */
+    private function announce(FacebookGroup $group, ImportResult $import): void
+    {
+        if ($import->newPostIds === []) {
+            return;
+        }
+        try {
+            $this->matcher->announce($group->posts()->with('group')->whereIn('facebook_post_id', $import->newPostIds)->get());
+        } catch (Throwable $e) {
+            Log::error('Could not match new posts with the watches', ['group' => $group->facebook_group_id, 'error' => $e->getMessage()]);
+        }
+    }
+
     private function fail(CrawlRun $run, FacebookGroup $group, string $error, array $counts = []): CrawlRun
     {
         $run->update($counts + [
@@ -74,6 +91,7 @@ class GroupCrawlService
             'finished_at' => now(),
         ]);
         Log::error('Facebook crawl failed', ['group' => $group->facebook_group_id, 'crawl_run' => $run->id, 'error' => $error]);
+        $this->autoCrawl->pauseAfter($error);
 
         return $run;
     }
